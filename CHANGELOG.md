@@ -2,7 +2,7 @@
 
 Before 1.0, any release may change the API.
 
-## 0.1.0 (unreleased)
+## 0.1.0 (2026-12-30)
 
 The first public release.
 
