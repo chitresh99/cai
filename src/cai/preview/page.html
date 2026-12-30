@@ -1,0 +1,181 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>cai preview</title>
+<style>
+  :root { color-scheme: dark; --ink:#0c0c0d; --panel:#161618; --line:#2a2a2d; --text:#ecebe8;
+    --soft:#98969a; --red:#f02020; --live:#4cc38a; }
+  * { box-sizing: border-box; }
+  body { margin:0; height:100vh; display:grid; grid-template:auto auto minmax(0,1fr) auto / minmax(0,1fr) 230px;
+    background:var(--ink); color:var(--text); font:14px/1.45 system-ui, sans-serif; }
+  header { grid-area:1/1/2/-1; display:flex; gap:14px; align-items:center; padding:10px 16px;
+    border-bottom:1px solid var(--line); }
+  h1 { font-size:15px; margin:0; font-weight:600; }
+  #state { color:var(--soft); font-variant-numeric:tabular-nums; }
+  #state b { color:var(--live); font-weight:600; } #state.bad b { color:#ff7b72; }
+  .space { flex:1; }
+  input { width:min(360px,30vw); padding:8px 10px; border-radius:6px; border:1px solid var(--line);
+    background:var(--panel); color:inherit; font:inherit; }
+  button { font:inherit; color:inherit; cursor:pointer; border:1px solid var(--line);
+    border-radius:6px; background:var(--panel); padding:8px 14px; }
+  #stop { background:var(--red); border-color:var(--red); color:#fff; font-weight:700;
+    padding:8px 26px; }
+  :focus-visible { outline:2px solid #fff; outline-offset:2px; }
+  #banner { grid-area:2/1/3/-1; background:#4a0d0d; padding:10px 16px; display:flex; gap:14px;
+    align-items:center; }
+  #banner[hidden] { display:none; }
+  #banner button { background:#fff; color:#111; font-weight:600; }
+  main { grid-area:3/1; min-width:0; min-height:0; display:flex; flex-direction:column; padding:16px; gap:10px; }
+  #stage { flex:1; min-height:0; display:flex; align-items:center; justify-content:center;
+    background:#000; border-radius:6px; overflow:hidden; }
+  #stage img, #stage video { width:100%; height:100%; object-fit:contain; }
+  #stage [hidden] { display:none; }
+  #empty { color:var(--soft); text-align:center; padding:20px; }
+  #under { display:flex; gap:12px; align-items:center; min-height:34px; color:var(--soft);
+    font-variant-numeric:tabular-nums; }
+  #error { color:#ff9b94; white-space:pre-wrap; margin:0; font:12px/1.4 ui-monospace, monospace;
+    max-height:90px; overflow:auto; }
+  aside { grid-area:3/2; border-left:1px solid var(--line); overflow:auto; padding:10px; }
+  aside h2 { font-size:12px; color:var(--soft); margin:4px 6px 8px; font-weight:500; }
+  aside button { display:block; width:100%; text-align:left; margin-bottom:6px; padding:8px 10px;
+    border-color:transparent; }
+  aside button[aria-current=true] { border-color:var(--soft); }
+  aside small { display:block; color:var(--soft); }
+  footer { grid-area:4/1/5/-1; border-top:1px solid var(--line); padding:10px 16px 14px; min-width:0; }
+  #bar { height:4px; background:var(--line); border-radius:2px; overflow:hidden; margin-bottom:10px; }
+  #bar i { display:block; height:100%; width:0; background:var(--live); }
+  #strip { display:flex; gap:4px; overflow:auto hidden; height:90px; scrollbar-width:thin; }
+  #strip button { flex:none; padding:0; border:2px solid transparent; border-radius:4px;
+    height:72px; overflow:hidden; background:var(--panel); }
+  #strip button.on { border-color:#fff; }
+  #strip img { height:100%; display:block; }
+</style>
+</head>
+<body>
+<header>
+  <h1 id="name">cai preview</h1><span id="state" role="status"></span><span class="space"></span>
+  <input id="note" aria-label="What is wrong" placeholder="What is wrong? (optional)" maxlength="2000">
+  <button id="stop">Stop</button>
+</header>
+<div id="banner" hidden><span id="said"></span><span class="space"></span>
+  <button id="resume">Carry on</button></div>
+<main>
+  <div id="stage"><div id="empty">Nothing yet. Frames appear here as soon as cai renders.</div>
+    <img id="frame" alt="The frame being shown" hidden><video id="film" controls loop hidden></video></div>
+  <div id="under"><span id="where"></span><button id="back" hidden></button></div>
+  <pre id="error" hidden></pre>
+</main>
+<aside><h2>Recent work</h2><div id="jobs"></div></aside>
+<footer><div id="bar"><i></i></div><div id="strip"></div></footer>
+<script>
+const $ = id => document.getElementById(id);
+let data = null, chosen = null, pinned = null, stripOf = "", missed = 0;
+
+const post = (path, body = "") =>
+  fetch(path, {method: "POST", headers: {"X-Cai": "preview"}, body}).then(tick);
+$("stop").onclick = () => post("/stop", $("note").value);
+$("resume").onclick = () => { $("note").value = ""; post("/resume"); };
+$("note").onkeydown = e => { if (e.key === "Enter") post("/stop", $("note").value); };
+$("back").onclick = () => { pinned = null; draw(); };
+
+const seconds = (job, i) => job.fps ? (i / job.fps).toFixed(2) + " s" : "frame " + i;
+const words = {running: "Working", done: "Done", stopped: "Stopped", failed: "Failed"};
+const verbs = {render: "render", look: "stills", check: "check"};
+function show(el, on) { if (el.hidden === on) el.hidden = !on; }
+function text(el, value) { if (el.textContent !== value) el.textContent = value; }
+
+function draw() {
+  if (!data) return;
+  const stop = data.stop;
+  show($("banner"), !!stop);
+  if (stop) text($("said"), "Stopped. cai will not run again until you press Carry on." +
+    (stop.note ? ` Your note: “${stop.note}”` : " You can still add a note above and press Stop again."));
+  const job = data.jobs.find(one => one.id === chosen) || data.jobs[0];
+  list(job);
+  if (!job) return;
+  text($("name"), `${job.folder}/${job.name}`);
+  const took = Math.max(0, (job.ended || data.now) - job.began);
+  const part = job.state === "done" ? 1 : job.end
+    ? Math.min(.99, job.frames.length / Math.ceil((job.end - job.first) / job.step)) : 0;
+  $("bar").firstChild.style.width = 100 * part + "%";
+  $("state").className = job.state === "failed" || job.state === "stopped" ? "bad" : "";
+  const label = `${words[job.state]}|${verbs[job.what] || job.what}` +
+    (job.end && job.state === "running" ? `, about ${Math.round(100 * part)}%` : "") +
+    `, ${took.toFixed(0)} s`;
+  if ($("state").dataset.v !== label) {
+    $("state").dataset.v = label;
+    const b = document.createElement("b"); b.textContent = label.split("|")[0];
+    $("state").replaceChildren(b, " " + label.split("|")[1]);
+  }
+  show($("error"), !!job.error && job.state === "failed"); text($("error"), job.error || "");
+
+  const film = job.video && pinned === null, at = pinned ?? job.newest;
+  show($("film"), film); show($("frame"), !film && at !== null); show($("empty"), !film && at === null);
+  text($("empty"), job.state === "running" ? "Working. The first frame is on its way." :
+    "This one drew no frames.");
+  const src = film ? `/video/${job.id}` : "";
+  if ($("film").dataset.src !== src) {
+    $("film").dataset.src = src;
+    if (src) { $("film").src = src; $("film").play().catch(() => {}); }
+    else { $("film").pause(); $("film").removeAttribute("src"); $("film").load(); }
+  }
+  if (!film && at !== null) {
+    const url = `/frame/${job.id}/${at}`;
+    if ($("frame").dataset.src !== url) { $("frame").dataset.src = url; $("frame").src = url; }
+  }
+  text($("where"), film ? "The finished video" : at === null ? "" :
+    (pinned === null ? "Newest frame, at " : "Held frame, at ") + seconds(job, at));
+  show($("back"), pinned !== null);
+  text($("back"), job.video ? "Back to the video" : "Back to the newest");
+  strip(job, film ? null : at);
+}
+
+function strip(job, at) {
+  const key = job.id + ":" + job.frames.join();
+  if (stripOf !== key) {
+    const box = $("strip"), have = new Map();
+    if (stripOf.startsWith(job.id + ":")) for (const b of box.children) have.set(b.dataset.i, b);
+    stripOf = key;
+    box.replaceChildren(...job.frames.map(i => {
+      if (have.has(String(i))) return have.get(String(i));
+      const b = document.createElement("button"), img = new Image();
+      img.src = `/frame/${job.id}/${i}`; img.alt = "";
+      b.dataset.i = i; b.title = seconds(job, i); b.setAttribute("aria-label", "Show " + seconds(job, i));
+      b.onclick = () => { pinned = i; draw(); };
+      b.append(img); return b;
+    }));
+  }
+  for (const b of $("strip").children) b.classList.toggle("on", Number(b.dataset.i) === at);
+}
+
+function list(job) {
+  const key = data.jobs.map(one => one.id + one.state).join() + job?.id;
+  if ($("jobs").dataset.key === key) return;
+  $("jobs").dataset.key = key;
+  $("jobs").replaceChildren(...data.jobs.map((one, n) => {
+    const b = document.createElement("button"), small = document.createElement("small");
+    b.textContent = one.name;
+    small.textContent = `${verbs[one.what] || one.what}, ${words[one.state].toLowerCase()}, ` +
+      new Date(one.began * 1000).toLocaleTimeString([], {hour: "2-digit", minute: "2-digit"});
+    b.append(small); b.setAttribute("aria-current", one === job);
+    b.onclick = () => { chosen = n ? one.id : null; pinned = null; draw(); };
+    return b;
+  }));
+}
+
+async function tick() {
+  try {
+    const next = await (await fetch("/state")).json();
+    // New work takes the window, unless an older job is being looked at.
+    if (data && data.jobs[0]?.id !== next.jobs[0]?.id && !chosen) pinned = null;
+    data = next; missed = 0; draw();
+  } catch {
+    if (++missed > 4) { $("state").className = "bad"; delete $("state").dataset.v;
+      text($("state"), "The preview has closed. Run cai preview to open it again."); }
+  }
+}
+tick(); setInterval(tick, 500);
+</script>
+</body>
+</html>

@@ -1,0 +1,32 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+build/
+dist/
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# Keys and editors
+.env
+.idea/
+.vscode/
+.DS_Store
+
+# Renders and stills
+out/
+
+# Reference media is somebody else's work: only the notes are kept
+/references/**
+!/references/**/
+!/references/**/notes.md
+!/references/**/STYLE.md
+
+# Made by `cai bench`
+/benchmarks/assets/
+
+# Your own films
+/my-videos/

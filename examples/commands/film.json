@@ -1,0 +1,14 @@
+{"cai": 1,
+ "film": {"size": "wide", "style": "ember", "bpm": "120"},
+ "pics": {
+ },
+ "items": [
+  {"id": "song", "add": "music", "args": {"sections": "build:4 drop:12 end:4", "bpm": "120"}},
+  {"id": "sky", "add": "draw", "args": {"what": "mesh_gradient", "at": "0b", "until": "4b", "colors": "@dark @deep @second", "speed": "0.4"}},
+  {"id": "word1", "add": "word", "args": {"text": "NO CAMERA", "at": "0b", "until": "2b", "size": "210"}},
+  {"id": "word2", "add": "word", "args": {"text": "NO FOOTAGE", "at": "2b", "until": "4b", "size": "210"}},
+  {"id": "page1", "add": "page", "args": {"words": ["JUST", "WORDS"], "times": ["4b", "6b"], "until": "8b", "back": "@accent"}},
+  {"id": "title", "add": "rows", "args": {"text": "COMMANDS", "at": "8b", "until": "12b"}},
+  {"id": "lamps", "add": "draw", "args": {"what": "light_wall", "at": "12b", "until": "16b", "text": "CAI", "settle": ["0:0", "1.2:1"]}},
+  {"id": "page2", "add": "page", "args": {"words": "THE END", "times": "16b", "until": "20b", "back": "@deep"}}
+ ]}

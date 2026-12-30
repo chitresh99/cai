@@ -1,0 +1,82 @@
+[project]
+name = "cai"
+version = "0.1.0"
+description = "A Python video editing engine for AI agents"
+readme = "README.md"
+authors = [{ name = "chitresh99" }]
+# The code is MIT. The bundled fonts are OFL-1.1, and the surfaces CC0-1.0.
+license = "MIT AND OFL-1.1 AND CC0-1.0"
+license-files = [
+    "LICENSE",
+    "src/cai/fonts/*-OFL.txt",
+    "src/cai/surfaces/LICENSE.md",
+    "src/cai/check/yunet-LICENSE.txt",
+]
+keywords = ["video", "video-editing", "motion-graphics", "kinetic-typography", "ai-agents", "cli"]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Environment :: Console",
+    "Intended Audience :: Developers",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.12",
+    "Topic :: Multimedia :: Video :: Non-Linear Editor",
+    "Typing :: Typed",
+]
+requires-python = ">=3.12"
+dependencies = [
+    "av>=19.1.0",
+    "numpy>=2.5.5",
+    "opencv-python-headless>=5.1.0.95",
+    "skia-python>=144.1",
+]
+
+[project.optional-dependencies]
+speech = [
+    "faster-whisper>=1.2.1",
+]
+cutout = [
+    "onnxruntime>=1.32.0",
+]
+voice = [
+    "kokoro-onnx>=0.7.0",
+]
+
+[project.scripts]
+cai = "cai_cli.main:main"
+
+[project.urls]
+Repository = "https://github.com/chitresh99/cai"
+Documentation = "https://github.com/chitresh99/cai/tree/main/docs"
+Issues = "https://github.com/chitresh99/cai/issues"
+Changelog = "https://github.com/chitresh99/cai/blob/main/CHANGELOG.md"
+
+[build-system]
+requires = ["uv_build>=0.12.21,<0.13.0"]
+build-backend = "uv_build"
+
+[tool.uv.build-backend]
+module-name = ["cai", "cai_cli"]
+
+[dependency-groups]
+dev = [
+    "pyright>=1.1.414",
+    "pytest>=9.2.0",
+    "ruff>=0.17.8",
+]
+
+[tool.ruff]
+line-length = 100
+extend-exclude = ["*.md"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "ANN"]
+ignore = ["ANN401"]
+
+[tool.pyright]
+include = ["src", "tests"]
+venvPath = "."
+venv = ".venv"
+reportMissingModuleSource = false  # PyAV is compiled and ships only stubs
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
