@@ -6,6 +6,15 @@ A video editing engine for AI agents, in Python. No screen, no timeline app: an 
   <img src="docs/CAI.png" alt="CAI" width="180">
 </p>
 
+<p align="center">
+  <a href="docs/demo.mp4"><img src="docs/demo.webp" alt="The launch video of cai: a prompt becomes code, the code becomes a timeline, and the timeline becomes a video" width="720"></a>
+</p>
+
+<p align="center">
+  Ask your AI agent for a video. It writes the code, and cai renders it.<br>
+  <a href="docs/demo.mp4">Watch it with sound</a>. Drawn, scored and rendered with cai, in about 200 lines of Python.
+</p>
+
 It is built for fast edits: beat-synced cuts, speed ramps, punch-ins, shake, kinetic type, glitch, film looks, collage and hard transitions.
 
 - **The common case is one line.** Whole scenes, 12 styles and dozens of effects are ready by name.
