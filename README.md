@@ -2,7 +2,9 @@
 
 A video editing engine for AI agents, in Python. No screen, no timeline app: an agent writes a short file or runs a few commands, and cai turns them into a finished video.
 
-<img src="docs/CAI.png" alt="CAI" width="320">
+<p align="center">
+  <img src="docs/CAI.png" alt="CAI" width="180">
+</p>
 
 It is built for fast edits: beat-synced cuts, speed ramps, punch-ins, shake, kinetic type, glitch, film looks, collage and hard transitions.
 
