@@ -16,8 +16,9 @@ htmlcov/
 .vscode/
 .DS_Store
 
-# Renders and stills
+# Renders and stills, and what `cai undo` keeps
 out/
+.*.undo.json
 
 # Reference media is somebody else's work: only the notes are kept
 /references/**
